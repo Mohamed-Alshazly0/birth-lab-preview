@@ -1,0 +1,53 @@
+<!doctype html><html lang="ar" translate="no" class="notranslate"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BIRTH LAB</title><meta name="google" content="notranslate">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 15%,#fff 0,#edf1f2 45%,#dfe6e8 100%);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#3b0f1a}
+.card{width:min(88vw,360px);padding:34px 26px 28px;text-align:center;border-radius:26px;background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.5));border:1px solid rgba(255,255,255,.85);box-shadow:0 18px 50px rgba(20,35,43,.18)}
+.ring{width:84px;height:84px;margin:0 auto 18px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7}
+.bg{stroke:#e7d3d8}.fg{stroke:#7a1f33;stroke-linecap:round;stroke-dasharray:226;stroke-dashoffset:226;transition:stroke-dashoffset .3s}
+.pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;color:#7a1f33}
+h1{margin:0 0 4px;font-size:25px;letter-spacing:.14em;color:#7a1f33}
+.sub{margin:0 0 20px;font-size:13px;color:#6b5a5e}
+.bar{height:6px;border-radius:6px;background:#e7d3d8;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a1f33,#b4475d);transition:width .3s}
+#tip{margin-top:14px;min-height:46px;font-size:15px;font-weight:700;direction:rtl;color:#7a1f33;transition:opacity .5s;opacity:1}#tip.o{opacity:0}
+#msg{margin-top:8px;font-size:14px;direction:rtl;color:#4a3a3e}
+button{display:none;margin:14px auto 0;padding:11px 26px;border:0;border-radius:14px;background:#7a1f33;color:#fff;font-size:15px;font-weight:700}
+</style></head><body>
+<div class="card"><div class="ring"><svg viewBox="0 0 80 80"><circle class="bg" cx="40" cy="40" r="36"/><circle class="fg" id="fg" cx="40" cy="40" r="36"/></svg><div class="pct" id="pct">0%</div></div>
+<h1>BIRTH LAB</h1><p class="sub">Loading the 3D lab</p><div class="bar"><i id="b"></i></div>
+<div id="tip">بنجهزلك المجسمات بأعلى جودة</div><div id="msg">جاري التحميل... ممكن ياخد لحظات على النت الضعيف</div><button id="r" onclick="go()">إعادة المحاولة</button></div>
+<script src="meshopt.js"></script>
+<script>
+var got=[0,0],tot=[0,0],APPEST=45000,GEOEST=1360000;
+function ui(){var g=got[0]+got[1],t=(tot[0]||APPEST)+(tot[1]||GEOEST),p=Math.min(99,Math.floor(g/t*100));
+document.getElementById("pct").textContent=p+"%";if(p>=95)showLast();document.getElementById("b").style.width=p+"%";
+document.getElementById("fg").style.strokeDashoffset=226*(1-p/100)}
+function one(i,u,bin){return fetch(u).then(function(r){if(!r.ok)throw 0;
+var cl=parseInt(r.headers.get("content-length")||"0",10);if(cl>0)tot[i]=cl;ui();
+var R=(r.body&&r.body.getReader)?r.body.getReader():null;
+if(!R)return (bin?r.arrayBuffer():r.text()).then(function(v){got[i]=tot[i]||APPEST;ui();return v});
+var parts=[],j;
+return R.read().then(function f(x){if(x.done){got[i]=tot[i]||APPEST;ui();
+ if(bin){var n=0,o=0;for(j=0;j<parts.length;j++)n+=parts[j].length;var a=new Uint8Array(n);for(j=0;j<parts.length;j++){a.set(parts[j],o);o+=parts[j].length}return a.buffer}
+ var d=new TextDecoder(),s="";for(j=0;j<parts.length;j++)s+=d.decode(parts[j],{stream:j<parts.length-1});return s}
+got[i]+=x.value.length;ui();parts.push(x.value);return R.read().then(f)})})}
+function retry(f,n){return f().catch(function(e){if(n<=0)throw e;return new Promise(function(r){setTimeout(r,1200)}).then(function(){return retry(f,n-1)})})}
+function go(){got=[0,0];tot=[0,0];document.getElementById("r").style.display="none";
+document.getElementById("msg").textContent="جاري التحميل... ممكن ياخد لحظات على النت الضعيف";
+retry(function(){return Promise.all([one(0,"app.txt",0),one(1,"geo.bin",1)])},2).then(function(a){
+var appText=a[0],geo=a[1];
+return new Response(new Blob([new Uint8Array(geo)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer().then(function(ab){
+window.__BUF=ab;return MeshoptDecoder.ready}).then(function(){return appText})}).then(function(s){
+s=s.replace(/<html(\s[^>]*)?>/i,function(m,at){return "<html"+(at||"")+' lang="ar" translate="no" class="notranslate">'}).replace(/<head>/i,'<head><meta name="google" content="notranslate">');
+showLast();document.getElementById("pct").textContent="100%";document.getElementById("b").style.width="100%";
+setTimeout(function(){document.open();document.write(s);document.close()},150)
+}).catch(function(){document.getElementById("msg").textContent="النت وقف التحميل. جرب تاني";document.getElementById("r").style.display="block"})}
+var T=["بنجهّزلك المجسّمات بأعلى جودة","الحوض والجمجمة والمشيمة ثلاثية الأبعاد في الطريق","بنضبط الحوض والجنين لحركة سلسة","بنرتّب الشرح خطوة بخطوة","أول ما يفتح، لفّ المجسّم بإصبعك واستكشفه","حمّلناه مرة واحدة، والمرة الجاية هيفتح أسرع"],LAST="خلاص هيفتح أهو، نتمنى لك تجربة ممتعة، ومتنساش تدعيلنا",ti=0,fin=0;
+function showLast(){if(fin)return;fin=1;var e=document.getElementById("tip");e.className="o";setTimeout(function(){e.textContent=LAST;e.className=""},500)}
+setInterval(function(){if(fin)return;var e=document.getElementById("tip");e.className="o";setTimeout(function(){if(fin)return;ti=(ti+1)%T.length;e.textContent=T[ti];e.className=""},500)},3000);
+document.getElementById("tip").textContent=T[0];
+go();
+</script></body></html>
